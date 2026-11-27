@@ -945,10 +945,26 @@ class RenderCodeBlock extends RenderBox with Selectable, SelectionRegistrant {
     if (!rect.contains(local)) {
       return SelectionUtils.getResultBasedOnRect(rect, local);
     }
-    final range = _unitAt(_offsetAtLocal(local), unit);
+    final offset = _offsetAtLocal(local);
+    // As in RenderParagraph, a select-word event inside the selection keeps
+    // it. On macOS and iOS, SelectableRegion sends this event on a right
+    // click, and the context menu must copy the whole selection.
+    if (unit == TextGranularity.word && _selectionContains(offset)) {
+      return SelectionResult.end;
+    }
+    final range = _unitAt(offset, unit);
     _base = range.start;
     _extent = range.end;
     return SelectionResult.end;
+  }
+
+  // Whether [offset] is in the selection. Both ends count. A collapsed
+  // selection contains nothing.
+  bool _selectionContains(int offset) {
+    final base = _base;
+    final extent = _extent;
+    if (base == null || extent == null || base == extent) return false;
+    return offset >= math.min(base, extent) && offset <= math.max(base, extent);
   }
 
   SelectionResult _extendGranularly(GranularlyExtendSelectionEvent event) {

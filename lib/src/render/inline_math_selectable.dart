@@ -195,8 +195,15 @@ class _RenderInlineMathSelectable extends RenderProxyBox
         result = SelectionUtils.getResultBasedOnRect(renderObjectRect, point);
       case SelectionEventType.clear:
         _start = _end = null;
-      case SelectionEventType.selectAll:
       case SelectionEventType.selectWord:
+        // The math is one word. If it is already selected, keep the
+        // selection: SelectableRegion sends this event on a right click
+        // on macOS and iOS, and a change here clears the rest of the
+        // selection.
+        if (_geometry.value.status == SelectionStatus.uncollapsed) break;
+        _start = Offset.zero;
+        _end = Offset.infinite;
+      case SelectionEventType.selectAll:
       case SelectionEventType.selectParagraph:
         _start = Offset.zero;
         _end = Offset.infinite;

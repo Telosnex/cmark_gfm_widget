@@ -1,3 +1,10 @@
+## 1.1.2
+
+- A right click inside a selection keeps the selection on macOS and iOS.
+  Before, a right click in a code block or on inline math changed the
+  selection to the word under the pointer, so Copy in the context menu
+  copied only that word.
+
 ## 1.1.1
 
 - Tables are a `StableTable`, a `Table` that doesn't relayout when a rebuild
