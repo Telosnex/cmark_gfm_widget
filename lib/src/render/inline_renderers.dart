@@ -8,6 +8,7 @@ export 'gesture_recognizer_owner.dart' show GestureRecognizerOwner;
 
 import '../html_inline.dart';
 import '../theme/cmark_theme.dart';
+import 'image_builder.dart';
 import 'math_parser_settings.dart';
 
 /// Context object passed to inline renderers.
@@ -34,6 +35,7 @@ class InlineRenderContext {
     this.mathInlineBuilder,
     this.onLinkTap,
     this.renderImages = false,
+    this.imageBuilder,
     List<GestureRecognizer>? linkRecognizerSink,
   }) : _linkRecognizerSink = linkRecognizerSink;
 
@@ -43,9 +45,16 @@ class InlineRenderContext {
   final InlineMathSpanBuilder? mathInlineBuilder;
   final LinkTapHandler? onLinkTap;
 
-  /// Whether to render images. When false, images are replaced with their
-  /// alt text (or URL if no alt text is available).
+  /// Whether to load images with [Image.network] when [imageBuilder] is
+  /// null.
   final bool renderImages;
+
+  /// Builds images. When set, [renderImages] has no effect.
+  final CmarkImageBuilder? imageBuilder;
+
+  /// The builder used for images, or null when images show as text.
+  CmarkImageBuilder? get effectiveImageBuilder =>
+      imageBuilder ?? (renderImages ? cmarkNetworkImageBuilder : null);
 
   /// Where [TapGestureRecognizer]s created for links get appended, so the
   /// caller that owns this render pass can dispose them at the right time.
@@ -69,6 +78,7 @@ class InlineRenderContext {
       mathInlineBuilder: mathInlineBuilder,
       onLinkTap: onLinkTap,
       renderImages: renderImages,
+      imageBuilder: imageBuilder,
       linkRecognizerSink: sink,
     );
   }
@@ -204,21 +214,29 @@ InlineSpan _renderInlineNode(
 
       return TextSpan(style: merged, children: linkedChildren);
     case CmarkNodeType.image:
-      final alt = _collectPlainText(node) ?? node.linkData.title;
+      final builder = context.effectiveImageBuilder;
       final url = node.linkData.url;
-      if (url.isEmpty || !context.renderImages) {
+      final built = builder == null || url.isEmpty
+          ? null
+          : builder(
+              CmarkImageData.fromNode(
+                node,
+                isBlock: false,
+                textStyle: baseStyle,
+              ),
+            );
+      if (built == null) {
+        final alt = _collectPlainText(node) ?? node.linkData.title;
         final label = alt.isNotEmpty ? alt : url;
         final display = label.isEmpty ? '[image]' : '[image: $label]';
         return TextSpan(text: display, style: baseStyle);
       }
+      // The image's bottom sits on the line's bottom, and the line grows to
+      // the image's height. The paragraph stops forcing its strut height
+      // when it has an image; see containsInlineImage.
       return WidgetSpan(
-        alignment: PlaceholderAlignment.middle,
-        child: Image.network(
-          url,
-          semanticLabel: alt,
-          errorBuilder: (context, _, __) =>
-              Text(alt.isEmpty ? url : alt, style: baseStyle),
-        ),
+        alignment: PlaceholderAlignment.bottom,
+        child: CmarkInlineImage(child: built),
       );
     case CmarkNodeType.footnoteReference:
       final custom =

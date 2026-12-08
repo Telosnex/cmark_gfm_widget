@@ -6,6 +6,7 @@ import '../theme/cmark_theme.dart';
 import '../widgets/details.dart';
 import 'block_render_cache.dart';
 import 'block_renderers.dart';
+import 'image_builder.dart';
 import 'inline_renderers.dart';
 import 'table_options.dart';
 
@@ -25,7 +26,10 @@ class RenderOptions {
     this.mathOptions = const MathRenderOptions(),
     this.leadingSpans = const [],
     this.onLinkTap,
+    @Deprecated('Use imageBuilder. renderImages loads any URL; '
+        'cmarkNetworkImageBuilder does the same.')
     this.renderImages = false,
+    this.imageBuilder,
     this.repaintBoundaries = false,
   });
 
@@ -46,9 +50,19 @@ class RenderOptions {
   /// Optional tap handler for links (Markdown links).
   final LinkTapHandler? onLinkTap;
 
-  /// Whether to render images. When false, images are replaced with their
-  /// alt text (or URL if no alt text is available). Defaults to true.
+  /// Whether to load every image with [Image.network] when [imageBuilder]
+  /// is null. When false, images are replaced with their alt text (or URL if
+  /// no alt text is available). Defaults to false.
+  @Deprecated('Use imageBuilder. renderImages loads any URL; '
+      'cmarkNetworkImageBuilder does the same.')
   final bool renderImages;
+
+  /// Builds images. Images show as text when this is null, unless
+  /// [renderImages] is true. When set, [renderImages] has no effect.
+  ///
+  /// An image alone in its paragraph is drawn as a block; other images are
+  /// drawn in their line of text. See [CmarkImageData.isBlock].
+  final CmarkImageBuilder? imageBuilder;
 
   /// Optional leading spans to prepend to the first rendered block. For a
   /// leading list, they appear before its first list marker.
@@ -182,7 +196,9 @@ class RenderPipeline {
       footnoteReferenceBuilder: options.footnoteReferenceBuilder,
       mathInlineBuilder: options.mathOptions.inlineBuilder,
       onLinkTap: options.onLinkTap,
+      // ignore: deprecated_member_use_from_same_package
       renderImages: options.renderImages,
+      imageBuilder: options.imageBuilder,
     );
     final blockContext = BlockRenderContext(
       theme: theme,
@@ -207,7 +223,9 @@ class RenderPipeline {
         options.selectable,
         options.textScaleFactor,
         options.renderFootnoteDefinitions,
+        // ignore: deprecated_member_use_from_same_package
         options.renderImages,
+        options.imageBuilder,
         options.repaintBoundaries,
       ),
       repaintBoundaries: options.repaintBoundaries,

@@ -1,3 +1,23 @@
+## 1.2.0
+
+- `imageBuilder` on `RenderOptions`, `CmarkMarkdownColumn` and
+  `SelectableCmarkMarkdownColumn` builds the widget for each image. Return
+  null for an image to show the `[image: alt]` placeholder, for example for
+  a URL the app must not load. Images still show as text when there is no
+  builder.
+- An image alone in its paragraph (or several, with only spaces and line
+  breaks between them) is a block at the column's width.
+  `CmarkImageData.isBlock` tells the builder which kind it is building.
+- An image in a line of text makes that line taller. Before, a paragraph
+  kept every line at one text line, so a tall image painted over the next
+  block. A paragraph or table cell with an image now uses its strut as a
+  minimum line height; others keep the forced strut.
+- `renderImages` is deprecated. It loads any URL in the Markdown. Pass
+  `imageBuilder: cmarkNetworkImageBuilder` for the same behavior. When both
+  are set, the builder is used.
+- The docs for `renderImages` said it defaulted to true. It defaults to
+  false.
+
 ## 1.1.2
 
 - A right click inside a selection keeps the selection on macOS and iOS.

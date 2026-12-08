@@ -7,6 +7,7 @@ import '../flutter/selection_area.dart';
 import '../parser/document_snapshot.dart';
 import '../parser/parser_controller.dart';
 import '../theme/cmark_theme.dart';
+import '../render/image_builder.dart';
 import '../render/render_pipeline.dart';
 import 'block_column.dart';
 
@@ -24,7 +25,10 @@ class CmarkMarkdownColumn extends StatefulWidget {
     this.parserOptions = const CmarkParserOptions(enableMath: true),
     this.onSelectionChanged,
     this.leadingSpans = const [],
+    @Deprecated('Use imageBuilder. renderImages loads any URL; '
+        'cmarkNetworkImageBuilder does the same.')
     this.renderImages = false,
+    this.imageBuilder,
   }) : assert(
           (data != null) ^ (snapshot != null),
           'Provide either data or snapshot.',
@@ -61,9 +65,15 @@ class CmarkMarkdownColumn extends StatefulWidget {
   /// leading list, they appear before its first list marker.
   final List<InlineSpan> leadingSpans;
 
-  /// Whether to render images. When false, images are replaced with their
-  /// alt text (or URL if no alt text is available). Defaults to true.
+  /// Whether to load every image with [Image.network] when [imageBuilder]
+  /// is null. When false, images are replaced with their alt text (or URL if
+  /// no alt text is available). Defaults to false.
+  @Deprecated('Use imageBuilder. renderImages loads any URL; '
+      'cmarkNetworkImageBuilder does the same.')
   final bool renderImages;
+
+  /// Builds images. See [RenderOptions.imageBuilder].
+  final CmarkImageBuilder? imageBuilder;
 
   @override
   State<CmarkMarkdownColumn> createState() => _CmarkMarkdownColumnState();
@@ -159,7 +169,9 @@ class _CmarkMarkdownColumnState extends State<CmarkMarkdownColumn> {
       selectable: widget.selectable,
       textScaleFactor: textScale,
       leadingSpans: widget.leadingSpans,
+      // ignore: deprecated_member_use_from_same_package
       renderImages: widget.renderImages,
+      imageBuilder: widget.imageBuilder,
     );
 
     final results = _pipeline.render(
@@ -210,7 +222,10 @@ class SelectableCmarkMarkdownColumn extends StatelessWidget {
     this.parserOptions = const CmarkParserOptions(enableMath: true),
     this.onSelectionChanged,
     this.leadingSpans = const [],
+    @Deprecated('Use imageBuilder. renderImages loads any URL; '
+        'cmarkNetworkImageBuilder does the same.')
     this.renderImages = false,
+    this.imageBuilder,
   });
 
   final String? data;
@@ -223,9 +238,15 @@ class SelectableCmarkMarkdownColumn extends StatelessWidget {
   final void Function(SelectedContent?)? onSelectionChanged;
   final List<InlineSpan> leadingSpans;
 
-  /// Whether to render images. When false, images are replaced with their
-  /// alt text (or URL if no alt text is available). Defaults to true.
+  /// Whether to load every image with [Image.network] when [imageBuilder]
+  /// is null. When false, images are replaced with their alt text (or URL if
+  /// no alt text is available). Defaults to false.
+  @Deprecated('Use imageBuilder. renderImages loads any URL; '
+      'cmarkNetworkImageBuilder does the same.')
   final bool renderImages;
+
+  /// Builds images. See [RenderOptions.imageBuilder].
+  final CmarkImageBuilder? imageBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +261,9 @@ class SelectableCmarkMarkdownColumn extends StatelessWidget {
       parserOptions: parserOptions,
       onSelectionChanged: onSelectionChanged,
       leadingSpans: leadingSpans,
+      // ignore: deprecated_member_use_from_same_package
       renderImages: renderImages,
+      imageBuilder: imageBuilder,
     );
   }
 }

@@ -14,6 +14,7 @@ import 'block_render_cache.dart';
 import 'block_spacing.dart';
 import 'code_block_lines.dart';
 import 'details_grouping.dart';
+import 'image_builder.dart';
 import 'inline_renderers.dart';
 import 'math_parser_settings.dart';
 import 'render_pipeline.dart';
@@ -153,7 +154,8 @@ Widget? _renderBlockContent(
   final theme = context.theme;
   switch (node.type) {
     case CmarkNodeType.paragraph:
-      return _buildTextualBlock(node, context, style: theme.paragraphTextStyle);
+      return _buildImageParagraph(node, context) ??
+          _buildTextualBlock(node, context, style: theme.paragraphTextStyle);
     case CmarkNodeType.heading:
       return _buildTextualBlock(
         node,
@@ -254,9 +256,14 @@ Widget _buildTextualBlock(
   // monospace run determine the line box while mixed prose/code lines use the
   // full body font metrics. Keeping every textual block on the paragraph style's
   // line box makes inline code align consistently across list items.
+  // A paragraph with an image uses the strut as a minimum, so the image's
+  // line can grow to fit it.
   Widget widget = Text.rich(
     effectiveSpan,
-    strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+    strutStyle: StrutStyle.fromTextStyle(
+      style,
+      forceStrutHeight: !containsInlineImage(effectiveSpan),
+    ),
     textScaler: TextScaler.linear(context.textScaleFactor),
   );
 
@@ -268,6 +275,52 @@ Widget _buildTextualBlock(
   }
 
   return widget;
+}
+
+/// Builds a paragraph that holds only images, spaces and line breaks as a
+/// block of images.
+///
+/// Returns null when the paragraph has other content, when images show as
+/// text, or when the builder returns null for any image. The paragraph is
+/// then rendered as text, with any images inline.
+Widget? _buildImageParagraph(CmarkNode node, BlockRenderContext context) {
+  final builder = context.inlineContext.effectiveImageBuilder;
+  if (builder == null || context.leadingSpans.isNotEmpty) return null;
+  final images = <CmarkNode>[];
+  var child = node.firstChild;
+  while (child != null) {
+    switch (child.type) {
+      case CmarkNodeType.image:
+        if (child.linkData.url.isEmpty) return null;
+        images.add(child);
+      case CmarkNodeType.softbreak:
+      case CmarkNodeType.linebreak:
+        break;
+      case CmarkNodeType.text:
+        if (child.content.toString().trim().isNotEmpty) return null;
+      default:
+        return null;
+    }
+    child = child.next;
+  }
+  if (images.isEmpty) return null;
+  final widgets = <Widget>[];
+  for (final image in images) {
+    final built = builder(
+      CmarkImageData.fromNode(
+        image,
+        isBlock: true,
+        textStyle: context.theme.paragraphTextStyle,
+      ),
+    );
+    if (built == null) return null;
+    widgets.add(built);
+  }
+  return Wrap(
+    spacing: context.theme.blockSpacing,
+    runSpacing: context.theme.blockSpacing,
+    children: widgets,
+  );
 }
 
 Widget _buildBlockQuote(
@@ -694,7 +747,7 @@ Widget _buildTable(CmarkNode node, BlockRenderContext context) {
       // top is aligned with neighboring cells, so it appears too high.
       final strutStyle = StrutStyle.fromTextStyle(
         baseStyle,
-        forceStrutHeight: true,
+        forceStrutHeight: !containsInlineImage(textSpan),
       );
       Widget alignedChild = context.selectable
           ? Text.rich(
