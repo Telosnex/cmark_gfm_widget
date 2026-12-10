@@ -1,3 +1,9 @@
+## 1.2.1
+
+- Escape closes the context menu of a `SelectionArea` and keeps the
+  selection. When no menu is open, Escape goes on to an enclosing handler,
+  for example a dialog that closes on Escape.
+
 ## 1.2.0
 
 - `imageBuilder` on `RenderOptions`, `CmarkMarkdownColumn` and
