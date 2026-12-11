@@ -1,3 +1,11 @@
+## 1.2.2
+
+- A code block in a list item that is kept alive out of view no longer
+  takes a new selection. A list keeps an item with a selection alive when
+  it scrolls away, and does not paint it. The block took the start of each
+  later drag elsewhere, so the drag selected nothing, and the item stayed
+  alive for the next drag too.
+
 ## 1.2.1
 
 - Escape closes the context menu of a `SelectionArea` and keeps the

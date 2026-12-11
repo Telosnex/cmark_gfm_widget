@@ -902,14 +902,40 @@ class RenderCodeBlock extends RenderBox with Selectable, SelectionRegistrant {
     }
   }
 
+  // [global] in this block's coordinates, or null when the block has no
+  // place on screen. A list gives an item that it keeps alive out of view a
+  // zero paint transform. globalToLocal then returns Offset.zero for every
+  // point, a point inside the block.
+  Offset? _globalToLocalOnScreen(Offset global) {
+    final transform = getTransformTo(null);
+    if (transform.invert() == 0.0) return null;
+    return MatrixUtils.transformPoint(transform, global);
+  }
+
   SelectionResult _updateEdge(SelectionEdgeUpdateEvent event) {
     final rect = Offset.zero & size;
-    final local = globalToLocal(event.globalPosition);
+    final isEnd = event.type == SelectionEventType.endEdgeUpdate;
+    final local = _globalToLocalOnScreen(event.globalPosition);
+    if (local == null) {
+      // A block that a list keeps alive out of view has no point in it. As
+      // for a point after the block, the edge goes to its end and on to the
+      // next selectable, and the container clears the block when the edge
+      // stays elsewhere. Taking the edge here would put the selection in
+      // text that is not on screen, and keep the item alive.
+      final end = contentLength;
+      if (isEnd) {
+        _extent = end;
+        _base ??= end;
+      } else {
+        _base = end;
+        _extent ??= end;
+      }
+      return SelectionResult.next;
+    }
     // Beside the block, a point selects to its own line's start or end, as
     // in an editor. SelectionUtils.adjustDragOffset would take the block's
     // corner, as for a paragraph.
     var offset = _offsetAtLocal(local);
-    final isEnd = event.type == SelectionEventType.endEdgeUpdate;
     if (event.granularity != TextGranularity.character &&
         rect.contains(local)) {
       final unit = _unitAt(offset, event.granularity);
