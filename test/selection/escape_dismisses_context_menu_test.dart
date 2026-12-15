@@ -4,6 +4,7 @@
 // toolbar and passes the intent on otherwise, so that an enclosing route or
 // dialog can still close on Escape.
 import 'package:cmark_gfm_widget/cmark_gfm_widget.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -83,7 +84,14 @@ void main() {
     );
     expect(paragraph.selections, isNotEmpty);
     expect(outer, 0, reason: 'Escape that hides the menu stops there');
-  }, variant: TargetPlatformVariant.desktop());
+  },
+      variant: TargetPlatformVariant.desktop(),
+      // On web, SelectableRegion shows Flutter's menu only after
+      // BrowserContextMenu.disableContextMenu() (the app does that). Widget
+      // tests can't: the web engine drops every platform message in tests
+      // (TestEnvironment.ignorePlatformMessages in platform_dispatcher.dart),
+      // so disableContextMenu() never completes.
+      skip: kIsWeb);
 
   testWidgets('Escape without a menu goes to the enclosing action',
       (tester) async {
