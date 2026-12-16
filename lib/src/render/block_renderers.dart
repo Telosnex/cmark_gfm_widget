@@ -664,7 +664,9 @@ Widget _buildTable(CmarkNode node, BlockRenderContext context) {
   final cellRows = <List<Widget>>[];
   final columnAlignments = <CmarkTableAlign>[];
   final dataRows = <List<String>>[];
+  final markdownDataRows = <List<String>>[];
   List<String>? headerRow;
+  List<String>? markdownHeaderRow;
 
   var rowNode = node.firstChild;
   var isHeaderProcessed = false;
@@ -707,6 +709,7 @@ Widget _buildTable(CmarkNode node, BlockRenderContext context) {
     }
     final cells = <Widget>[];
     final cellTexts = <String>[];
+    final cellMarkdown = <String>[];
     var cellNode = rowNode.firstChild;
     var columnIndex = 0;
     while (cellNode != null) {
@@ -789,6 +792,7 @@ Widget _buildTable(CmarkNode node, BlockRenderContext context) {
         ),
       );
       cellTexts.add(_collectPlainText(cellNode));
+      cellMarkdown.add(cellNode.tableCellMarkdown);
       columnIndex += 1;
       cellNode = cellNode.next;
     }
@@ -797,8 +801,10 @@ Widget _buildTable(CmarkNode node, BlockRenderContext context) {
     if (rowNode.tableRowData.isHeader) {
       isHeaderProcessed = true;
       headerRow = cellTexts;
+      markdownHeaderRow = cellMarkdown;
     } else {
       dataRows.add(cellTexts);
+      markdownDataRows.add(cellMarkdown);
     }
     rowNode = rowNode.next;
   }
@@ -843,6 +849,8 @@ Widget _buildTable(CmarkNode node, BlockRenderContext context) {
       alignments: columnAlignments,
       header: headerRow,
       rows: dataRows,
+      markdownHeader: markdownHeaderRow,
+      markdownRows: markdownDataRows,
     );
     final wrapperContext = TableWrapperContext(
       theme: context.theme,

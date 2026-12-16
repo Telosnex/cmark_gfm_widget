@@ -1,3 +1,10 @@
+## 1.3.0
+
+- `TableRenderMetadata.markdownHeader`, `markdownRows` and
+  `markdownRowsIncludingHeader` give each cell as its Markdown source, so a
+  table wrapper can copy a table as Markdown with its links and formatting.
+  `header` and `rows` are still plain text. Requires cmark_gfm_dart 1.1.0.
+
 ## 1.2.2
 
 - A code block in a list item that is kept alive out of view no longer

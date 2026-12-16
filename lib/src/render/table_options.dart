@@ -41,6 +41,8 @@ class TableRenderMetadata {
     required this.alignments,
     required this.header,
     required this.rows,
+    this.markdownHeader,
+    this.markdownRows = const [],
   });
 
   /// The original table node.
@@ -50,14 +52,37 @@ class TableRenderMetadata {
   final List<CmarkTableAlign> alignments;
 
   /// Header row cell text, if present.
+  ///
+  /// Each cell is plain text: links keep only their text, and emphasis and
+  /// code spans lose their markers. Use [markdownHeader] to keep them.
   final List<String>? header;
 
-  /// Data rows (excluding the header).
+  /// Data rows (excluding the header), as plain text like [header].
   final List<List<String>> rows;
 
   /// All rows, including the header when available.
   List<List<String>> get rowsIncludingHeader =>
       header == null ? rows : [header!, ...rows];
+
+  /// Header row cells as Markdown source, if present. Null exactly when
+  /// [header] is null. That includes a header whose cells are all empty,
+  /// which the table does not show. A GFM table needs a header row, so
+  /// write an empty one in that case.
+  ///
+  /// Each cell is [CmarkNode.tableCellMarkdown]: the source as written, with
+  /// `|` escaped as `\|`. Write it between the pipes of a table row as it
+  /// is. Do not escape it again.
+  final List<String>? markdownHeader;
+
+  /// Data rows (excluding the header) as Markdown source, like
+  /// [markdownHeader]. Same shape as [rows].
+  final List<List<String>> markdownRows;
+
+  /// All Markdown rows, including the header when available. Same shape as
+  /// [rowsIncludingHeader].
+  List<List<String>> get markdownRowsIncludingHeader => markdownHeader == null
+      ? markdownRows
+      : [markdownHeader!, ...markdownRows];
 }
 
 /// Signature used to wrap rendered tables with additional UI.
